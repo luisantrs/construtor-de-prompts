@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Construtor de Prompts</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #F7F5F0;
+    --surface: #FFFFFF;
+    --surface2: #F0EDE6;
+    --border: #E0DBD0;
+    --border2: #C8C2B5;
+    --text: #1A1814;
+    --text2: #6B6659;
+    --text3: #9E9888;
+    --accent: #2D5A3D;
+    --accent-light: #E8F0EB;
+    --accent2: #8B6914;
+    --accent2-light: #F5EDD6;
+    --red: #8B2020;
+    --red-light: #F5E8E8;
+    --radius: 10px;
+    --radius-lg: 16px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 20px 32px;
+    display: flex;
+    align-items: baseline;
+    gap: 16px;
+  }
+
+  header h1 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 22px;
+    font-weight: 400;
+    color: var(--text);
+    letter-spacing: -0.3px;
+  }
+
+  header span {
+    font-size: 13px;
+    color: var(--text3);
+    font-weight: 300;
+  }
+
+  .container {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 40px 24px 80px;
+  }
+
+  /* Progress */
+  .progress-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 36px;
+  }
+
+  .prog-seg {
+    flex: 1;
+    height: 3px;
+    border-radius: 2px;
+    background: var(--border);
+    transition: background 0.4s;
+  }
+
+  .prog-seg.done { background: var(--accent); }
+  .prog-seg.current { background: var(--accent2); }
+
+  .prog-label {
+    font-size: 12px;
+    color: var(--text3);
+    white-space: nowrap;
+    font-weight: 500;
+    min-width: 60px;
+    text-align: right;
+  }
+
+  /* Cards / Steps */
+  .step { display: none; }
+  .step.active { display: block; animation: fadeIn 0.3s ease; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .step-tag {
+    display: inline-block;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent2);
+    background: var(--accent2-light);
+    padding: 3px 10px;
+    border-radius: 20px;
+    margin-bottom: 12px;
+  }
+
+  .step h2 {
+    font-family: 'DM Serif Display', serif;
+    font-size: 26px;
+    font-weight: 400;
+    color: var(--text);
+    margin-bottom: 8px;
+    line-height: 1.3;
+    letter-spacing: -0.3px;
+  }
+
+  .step .desc {
+    font-size: 14px;
+    color: var(--text2);
+    line-height: 1.7;
+    margin-bottom: 24px;
+    font-weight: 300;
+    max-width: 560px;
+  }
+
+  /* Form elements */
+  .field-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 8px;
+  }
+
+  textarea {
+    width: 100%;
+    padding: 14px 16px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 400;
+    color: var(--text);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    resize: vertical;
+    min-height: 90px;
+    line-height: 1.6;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    outline: none;
+  }
+
+  textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(45,90,61,0.1);
+  }
+
+  textarea::placeholder { color: var(--text3); }
+
+  .char-count {
+    font-size: 11px;
+    color: var(--text3);
+    text-align: right;
+    margin-top: 4px;
+  }
+
+  .field-group { margin-bottom: 20px; }
+
+  /* Chips */
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 20px;
+  }
+
+  .chip {
+    padding: 7px 16px;
+    border-radius: 24px;
+    font-size: 13px;
+    font-weight: 400;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text2);
+    cursor: pointer;
+    transition: all 0.15s;
+    user-select: none;
+  }
+
+  .chip:hover { border-color: var(--border2); color: var(--text); }
+  .chip.selected { background: var(--accent-light); border-color: var(--accent); color: var(--accent); font-weight: 500; }
+  .chip.multi.selected { background: var(--accent2-light); border-color: var(--accent2); color: var(--accent2); }
+
+  /* Option buttons */
+  .opt-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 20px; }
+
+  .opt-btn {
+    padding: 16px;
+    border-radius: var(--radius);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.15s;
+    font-family: 'DM Sans', sans-serif;
+  }
+
+  .opt-btn:hover { border-color: var(--border2); background: var(--surface2); }
+  .opt-btn.selected { border-color: var(--accent); background: var(--accent-light); }
+
+  .opt-btn .opt-title { font-size: 14px; font-weight: 500; color: var(--text); display: block; margin-bottom: 2px; }
+  .opt-btn .opt-desc { font-size: 12px; color: var(--text2); font-weight: 300; display: block; }
+  .opt-btn.selected .opt-title { color: var(--accent); }
+
+  /* Navigation */
+  .nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 36px;
+    padding-top: 24px;
+    border-top: 1px solid var(--border);
+  }
+
+  .btn {
+    padding: 11px 24px;
+    border-radius: var(--radius);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text2);
+  }
+
+  .btn:hover { background: var(--surface2); color: var(--text); }
+
+  .btn-primary {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+  }
+
+  .btn-primary:hover { background: #214530; border-color: #214530; }
+
+  .btn-generate {
+    background: var(--accent2);
+    color: white;
+    border-color: var(--accent2);
+    padding: 11px 32px;
+  }
+
+  .btn-generate:hover { background: #6B500F; }
+
+  .btn-invisible { visibility: hidden; }
+
+  /* Result screen */
+  .result-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  .result-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 24px;
+    font-size: 14px;
+    line-height: 1.8;
+    color: var(--text);
+    white-space: pre-wrap;
+    word-break: break-word;
+    min-height: 180px;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+    margin-bottom: 20px;
+    position: relative;
+  }
+
+  .section-pill {
+    display: inline-block;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 1px 8px;
+    border-radius: 10px;
+    margin-right: 4px;
+    vertical-align: middle;
+  }
+
+  .pill-persona { background: #EDE8F5; color: #5B3D8C; }
+  .pill-tarefa { background: var(--accent-light); color: var(--accent); }
+  .pill-contexto { background: #E8F4F5; color: #1D6E7A; }
+  .pill-formato { background: var(--accent2-light); color: var(--accent2); }
+  .pill-referencia { background: #F5E8EE; color: #8C3D5B; }
+  .pill-restricoes { background: var(--red-light); color: var(--red); }
+
+  .action-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 32px;
+  }
+
+  .btn-copy {
+    background: var(--accent);
+    color: white;
+    border-color: var(--accent);
+    padding: 11px 28px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+
+  .btn-copy:hover { background: #214530; }
+
+  .btn-restart {
+    border-color: var(--border2);
+    color: var(--text2);
+  }
+
+  /* Tips box */
+  .tips {
+    background: var(--accent2-light);
+    border: 1px solid #DCC98A;
+    border-radius: var(--radius);
+    padding: 16px 20px;
+  }
+
+  .tips h4 {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--accent2);
+    margin-bottom: 10px;
+  }
+
+  .tips ul { padding-left: 16px; }
+  .tips li { font-size: 13px; color: #5C4410; line-height: 1.7; font-weight: 300; margin-bottom: 2px; }
+
+  /* Divider */
+  .divider { height: 1px; background: var(--border); margin: 24px 0; }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 32px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: var(--text);
+    color: white;
+    padding: 10px 24px;
+    border-radius: 24px;
+    font-size: 13px;
+    font-weight: 500;
+    opacity: 0;
+    transition: all 0.3s;
+    pointer-events: none;
+    z-index: 100;
+  }
+
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 520px) {
+    header { padding: 16px 20px; }
+    .container { padding: 28px 16px 60px; }
+    .opt-grid { grid-template-columns: 1fr; }
+    header h1 { font-size: 18px; }
+    .step h2 { font-size: 22px; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Construtor de Prompts</h1>
+  <span>Metodologia Google · 7 etapas</span>
+</header>
+
+<div class="container">
+
+  <div class="progress-wrap">
+    <div class="prog-seg current" id="d0"></div>
+    <div class="prog-seg" id="d1"></div>
+    <div class="prog-seg" id="d2"></div>
+    <div class="prog-seg" id="d3"></div>
+    <div class="prog-seg" id="d4"></div>
+    <div class="prog-seg" id="d5"></div>
+    <div class="prog-seg" id="d6"></div>
+    <div class="prog-label" id="prog-txt">1 de 7</div>
+  </div>
+
+  <!-- S0: Tarefa -->
+  <div class="step active" id="s0">
+    <div class="step-tag">Tarefa</div>
+    <h2>Qual é o resultado exato que você precisa?</h2>
+    <p class="desc">Não o tema geral, mas o entregável específico. Pense: o que você quer ter em mãos ao final?</p>
+    <div class="field-group">
+      <label class="field-label">Descreva sua tarefa</label>
+      <textarea id="t0" placeholder="Ex: Redigir um e-mail para o conselho comunicando o adiamento da assembleia, com tom neutro e sem gerar alarme..." oninput="cnt(this,'c0')"></textarea>
+      <div class="char-count" id="c0">0 caracteres</div>
+    </div>
+  </div>
+
+  <!-- S1: Persona -->
+  <div class="step" id="s1">
+    <div class="step-tag">Persona</div>
+    <h2>Que especialista deve responder?</h2>
+    <p class="desc">A persona define o filtro da resposta: vocabulário, estrutura, argumentos. Selecione uma sugestão ou escreva a sua.</p>
+    <div class="chips" id="chips-persona">
+      <div class="chip" onclick="selChip(this,'chips-persona')">Consultor sênior de gestão</div>
+      <div class="chip" onclick="selChip(this,'chips-persona')">Advogado corporativo</div>
+      <div class="chip" onclick="selChip(this,'chips-persona')">Analista financeiro</div>
+      <div class="chip" onclick="selChip(this,'chips-persona')">Especialista em marketing</div>
+      <div class="chip" onclick="selChip(this,'chips-persona')">Redator profissional</div>
+      <div class="chip" onclick="selChip(this,'chips-persona')">Especialista em governança corporativa</div>
+      <div class="chip" onclick="selChip(this,'chips-persona')">Sem persona definida</div>
+    </div>
+    <div class="field-group">
+      <label class="field-label">Ou defina livremente</label>
+      <textarea id="t1" placeholder="Ex: Especialista em governança corporativa com 20 anos de experiência em conselhos de cooperativas e empresas familiares..." style="min-height:70px;" oninput="cnt(this,'c1')"></textarea>
+      <div class="char-count" id="c1">0 caracteres</div>
+    </div>
+  </div>
+
+  <!-- S2: Formato -->
+  <div class="step" id="s2">
+    <div class="step-tag">Formato</div>
+    <h2>Como deve ser entregue a resposta?</h2>
+    <p class="desc">Definir o formato economiza tempo e elimina trabalho de reformatação. A IA organiza o raciocínio conforme a estrutura pedida.</p>
+    <div class="chips" id="chips-fmt">
+      <div class="chip" onclick="selChip(this,'chips-fmt')">Texto corrido</div>
+      <div class="chip" onclick="selChip(this,'chips-fmt')">Bullet points</div>
+      <div class="chip" onclick="selChip(this,'chips-fmt')">Tabela comparativa</div>
+      <div class="chip" onclick="selChip(this,'chips-fmt')">E-mail formal</div>
+      <div class="chip" onclick="selChip(this,'chips-fmt')">Roteiro numerado</div>
+      <div class="chip" onclick="selChip(this,'chips-fmt')">Relatório executivo</div>
+      <div class="chip" onclick="selChip(this,'chips-fmt')">Checklist</div>
+      <div class="chip" onclick="selChip(this,'chips-fmt')">Apresentação em tópicos</div>
+    </div>
+    <div class="field-group">
+      <label class="field-label">Detalhes adicionais de formato</label>
+      <textarea id="t2" placeholder="Ex: Máximo 300 palavras. Parágrafos curtos. Sem subtítulos em negrito..." style="min-height:70px;" oninput="cnt(this,'c2')"></textarea>
+      <div class="char-count" id="c2">0 caracteres</div>
+    </div>
+  </div>
+
+  <!-- S3: Contexto -->
+  <div class="step" id="s3">
+    <div class="step-tag">Contexto</div>
+    <h2>Qual é o cenário da situação?</h2>
+    <p class="desc">O contexto é o GPS da IA. Quanto mais informação, menos ela precisa inventar. Preencha o que for relevante.</p>
+    <div class="field-group">
+      <label class="field-label">Público-alvo</label>
+      <textarea id="t3a" placeholder="Ex: Conselheiros de administração sem formação técnica em TI, faixa etária 45-65 anos..." style="min-height:60px;" oninput="cnt(this,'c3a')"></textarea>
+      <div class="char-count" id="c3a">0 caracteres</div>
+    </div>
+    <div class="field-group">
+      <label class="field-label">Situação ou problema que origina a demanda</label>
+      <textarea id="t3b" placeholder="Ex: Houve um atraso no fechamento contábil que impede a realização da assembleia na data prevista..." style="min-height:60px;" oninput="cnt(this,'c3b')"></textarea>
+      <div class="char-count" id="c3b">0 caracteres</div>
+    </div>
+    <div class="field-group">
+      <label class="field-label">Canal ou contexto de uso</label>
+      <textarea id="t3c" placeholder="Ex: Será enviado por e-mail corporativo. Leitura em desktop. Pode ser encaminhado para terceiros..." style="min-height:60px;" oninput="cnt(this,'c3c')"></textarea>
+      <div class="char-count" id="c3c">0 caracteres</div>
+    </div>
+  </div>
+
+  <!-- S4: Referências -->
+  <div class="step" id="s4">
+    <div class="step-tag">Referências</div>
+    <h2>Você tem exemplos do estilo desejado?</h2>
+    <p class="desc">Referências mostram na prática o padrão que você quer. São mais eficazes do que descrições subjetivas como "tom simpático".</p>
+    <div class="opt-grid">
+      <button class="opt-btn" id="ref-yes" onclick="selRef('yes')">
+        <span class="opt-title">Sim, tenho exemplos</span>
+        <span class="opt-desc">Vou colar trechos ou descrever referências</span>
+      </button>
+      <button class="opt-btn" id="ref-no" onclick="selRef('no')">
+        <span class="opt-title">Não tenho exemplos</span>
+        <span class="opt-desc">Seguir com as outras informações fornecidas</span>
+      </button>
+    </div>
+    <div id="ref-area" style="display:none;">
+      <div class="field-group">
+        <label class="field-label">Cole ou descreva suas referências</label>
+        <textarea id="t4" placeholder="Ex: [Cole aqui 2-3 mensagens suas que funcionaram bem] Ou: Tom direto, parágrafos de 2 linhas, sem saudações formais, termina sempre com uma pergunta aberta..." oninput="cnt(this,'c4')"></textarea>
+        <div class="char-count" id="c4">0 caracteres</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- S5: Restrições -->
+  <div class="step" id="s5">
+    <div class="step-tag">Restrições</div>
+    <h2>Há limites ou proibições a aplicar?</h2>
+    <p class="desc">Restrições forçam precisão e eliminam resultados genéricos. Selecione as que se aplicam e detalhe abaixo.</p>
+    <div class="chips" id="chips-rest">
+      <div class="chip multi" onclick="togMulti(this)">Limite de palavras ou linhas</div>
+      <div class="chip multi" onclick="togMulti(this)">Sem jargões técnicos</div>
+      <div class="chip multi" onclick="togMulti(this)">Tom específico (formal / informal)</div>
+      <div class="chip multi" onclick="togMulti(this)">Não mencionar tópico X</div>
+      <div class="chip multi" onclick="togMulti(this)">Foco em um único ponto</div>
+      <div class="chip multi" onclick="togMulti(this)">Terminar com pergunta ou CTA</div>
+      <div class="chip multi" onclick="togMulti(this)">Sem listas ou marcadores</div>
+      <div class="chip multi" onclick="togMulti(this)">Não fazer suposições</div>
+    </div>
+    <div class="field-group">
+      <label class="field-label">Descreva suas restrições em detalhes</label>
+      <textarea id="t5" placeholder="Ex: Máximo 6 parágrafos. Tom neutro, sem frases motivacionais. Não mencionar valores financeiros. Não usar linguagem robótica..." oninput="cnt(this,'c5')"></textarea>
+      <div class="char-count" id="c5">0 caracteres</div>
+    </div>
+  </div>
+
+  <!-- S6: Resultado -->
+  <div class="step" id="s6">
+    <div class="step-tag">Prompt gerado</div>
+    <h2>Seu prompt está pronto</h2>
+    <p class="desc">Construído com a metodologia Google: Persona · Tarefa · Contexto · Referências · Formato · Restrições. Copie e cole em qualquer IA.</p>
+
+    <div class="result-box" id="result-box"></div>
+
+    <div class="action-row">
+      <button class="btn btn-copy" onclick="copyPrompt()">Copiar prompt</button>
+      <button class="btn btn-restart" onclick="restart()">Recomeçar do zero</button>
+    </div>
+
+    <div class="tips">
+      <h4>Dicas de iteração (metodologia Google)</h4>
+      <ul>
+        <li>Se o resultado não atingir o objetivo, ajuste a tarefa e especifique mais o entregável.</li>
+        <li>Se o tom estiver errado, adicione mais referências ou detalhe melhor as restrições.</li>
+        <li>Se a resposta for genérica demais, aumente o contexto ou adicione restrições criativas.</li>
+        <li>Se travar, peça à IA: "Sugira 3 variações deste prompt que gerem resultados mais precisos."</li>
+        <li>Para tarefas complexas, divida em etapas: use o resultado de um prompt como entrada do próximo.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Navigation -->
+  <div class="nav" id="nav-row">
+    <button class="btn btn-invisible" id="btn-back" onclick="goBack()">Voltar</button>
+    <button class="btn btn-primary" id="btn-next" onclick="goNext()">Continuar</button>
+  </div>
+
+</div>
+
+<div class="toast" id="toast">Prompt copiado com sucesso!</div>
+
+<script>
+let cur = 0;
+const TOTAL = 7;
+let refChoice = null;
+
+function cnt(el, id) {
+  document.getElementById(id).textContent = el.value.length + ' caracteres';
+}
+
+function selChip(el, groupId) {
+  document.querySelectorAll('#' + groupId + ' .chip').forEach(c => c.classList.remove('selected'));
+  el.classList.add('selected');
+}
+
+function togMulti(el) {
+  el.classList.toggle('selected');
+}
+
+function selRef(v) {
+  refChoice = v;
+  document.getElementById('ref-yes').classList.toggle('selected', v === 'yes');
+  document.getElementById('ref-no').classList.toggle('selected', v === 'no');
+  document.getElementById('ref-area').style.display = v === 'yes' ? 'block' : 'none';
+}
+
+function getVal(id) {
+  const el = document.getElementById(id);
+  return el ? el.value.trim() : '';
+}
+
+function getChip(groupId) {
+  const sel = document.querySelector('#' + groupId + ' .chip.selected');
+  return sel ? sel.textContent.trim() : '';
+}
+
+function getMultiChips(groupId) {
+  return [...document.querySelectorAll('#' + groupId + ' .chip.selected')]
+    .map(c => c.textContent.trim()).join(', ');
+}
+
+function buildPrompt() {
+  const tarefa = getVal('t0');
+  const personaChip = getChip('chips-persona');
+  const personaCustom = getVal('t1');
+  const persona = personaCustom || (personaChip !== 'Sem persona definida' ? personaChip : '');
+  const fmtChip = getChip('chips-fmt');
+  const fmtDetail = getVal('t2');
+  const publico = getVal('t3a');
+  const situacao = getVal('t3b');
+  const canal = getVal('t3c');
+  const ref = getVal('t4');
+  const restChips = getMultiChips('chips-rest');
+  const restDetail = getVal('t5');
+
+  let sections = [];
+
+  if (persona) {
+    sections.push('PERSONA\nAtue como ' + persona + '.');
+  }
+
+  if (tarefa) {
+    sections.push('TAREFA\n' + tarefa);
+  }
+
+  let ctxLines = [];
+  if (publico) ctxLines.push('Público-alvo: ' + publico);
+  if (situacao) ctxLines.push('Contexto/situação: ' + situacao);
+  if (canal) ctxLines.push('Canal de uso: ' + canal);
+  if (ctxLines.length) {
+    sections.push('CONTEXTO\n' + ctxLines.join('\n'));
+  }
+
+  if (ref) {
+    sections.push('REFERÊNCIA DE ESTILO\n' + ref);
+  }
+
+  let fmtLines = [];
+  if (fmtChip) fmtLines.push('Formato de entrega: ' + fmtChip + '.');
+  if (fmtDetail) fmtLines.push(fmtDetail);
+  if (fmtLines.length) {
+    sections.push('FORMATO\n' + fmtLines.join(' '));
+  }
+
+  let restLines = [];
+  if (restChips) restLines.push('Restrições selecionadas: ' + restChips + '.');
+  if (restDetail) restLines.push(restDetail);
+  if (restLines.length) {
+    sections.push('RESTRIÇÕES\n' + restLines.join('\n'));
+  }
+
+  return sections.length
+    ? sections.join('\n\n---\n\n')
+    : '(Nenhum dado preenchido. Volte e complete pelo menos a etapa de Tarefa.)';
+}
+
+function goNext() {
+  if (cur === TOTAL - 2) {
+    const prompt = buildPrompt();
+    document.getElementById('result-box').textContent = prompt;
+  }
+  if (cur < TOTAL - 1) {
+    document.getElementById('s' + cur).classList.remove('active');
+    cur++;
+    document.getElementById('s' + cur).classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    updateUI();
+  }
+}
+
+function goBack() {
+  if (cur > 0) {
+    document.getElementById('s' + cur).classList.remove('active');
+    cur--;
+    document.getElementById('s' + cur).classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    updateUI();
+  }
+}
+
+function updateUI() {
+  const back = document.getElementById('btn-back');
+  const next = document.getElementById('btn-next');
+  const nav = document.getElementById('nav-row');
+  const txt = document.getElementById('prog-txt');
+
+  txt.textContent = (cur + 1) + ' de ' + TOTAL;
+
+  back.className = cur > 0 ? 'btn' : 'btn btn-invisible';
+  back.textContent = 'Voltar';
+
+  if (cur === TOTAL - 1) {
+    nav.style.display = 'none';
+  } else {
+    nav.style.display = 'flex';
+    if (cur === TOTAL - 2) {
+      next.textContent = 'Gerar prompt';
+      next.className = 'btn btn-generate';
+    } else {
+      next.textContent = 'Continuar';
+      next.className = 'btn btn-primary';
+    }
+  }
+
+  for (let i = 0; i < TOTAL; i++) {
+    const d = document.getElementById('d' + i);
+    if (i < cur) d.className = 'prog-seg done';
+    else if (i === cur) d.className = 'prog-seg current';
+    else d.className = 'prog-seg';
+  }
+}
+
+function copyPrompt() {
+  const text = document.getElementById('result-box').textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    showToast('Prompt copiado com sucesso!');
+  }).catch(() => {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand('copy');
+    document.body.removeChild(ta);
+    showToast('Prompt copiado!');
+  });
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+function restart() {
+  document.getElementById('s' + cur).classList.remove('active');
+  cur = 0;
+  document.getElementById('s0').classList.add('active');
+  document.querySelectorAll('textarea').forEach(t => t.value = '');
+  document.querySelectorAll('.char-count').forEach(c => c.textContent = '0 caracteres');
+  document.querySelectorAll('.chip').forEach(c => c.classList.remove('selected'));
+  document.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('selected'));
+  document.getElementById('ref-area').style.display = 'none';
+  refChoice = null;
+  nav.style.display = 'flex';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  updateUI();
+}
+</script>
+</body>
+</html>
